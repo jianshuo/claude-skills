@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-11-28]
+
+### Changed
+
+- **`wjs-voicedrop-creating-motion-book`** — two more art style usage assignments recorded:
+  - `zhoushan-daiyu` → **bauhaus** (2026-11-27)
+  - `tears` → **kurzgesagt** (2026-11-28)
+
 ## [2026-11-27]
 
 ### Changed
