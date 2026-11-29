@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-11-29]
+
+### Changed
+
+- **`wjs-voicedrop-creating-motion-book`** — cloud workflow refactored from a persistent "mb" worker account to disposable Vultr VMs (`vhp-8c-16gb-amd`, $0.132/hr Tokyo): `cloud/run_book.sh` now creates a fresh machine, provisions it via the new `cloud/cloud-init.sh` (Node 22, uv, Chromium, Claude Code, engine, skill), runs the book unattended, pulls results back, publishes to the bookshelf, and destroys the machine. `cloud/reaper.sh` added to auto-destroy any motion-book instance running over 6 hours. `cloud/setup_worker.sh` removed (the mb account setup script is no longer needed).
+- **`wjs-voicedrop-creating-motion-book`** — art style exploration period ended (2026-11-29): all kits are now complete. Step 2 no longer generates 3 candidate images with an independent judge panel; it now runs `node $S/list_kits.mjs` and picks the best existing kit directly. `scripts/list_kits.mjs` added.
+- **`wjs-voicedrop-creating-motion-book`** — art style usage recorded: `pickleball-skills` → **matisse** (2026-11-29).
+
 ## [2026-11-28]
 
 ### Changed
