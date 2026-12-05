@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-05]
+
+### Removed
+
+- **`wjs-running-dudu-town`** — private skill removed. It was briefly published to the public repository by mistake (added and updated twice on 2026-12-05) then deleted once recognized as private content; no other skills or documentation were affected.
+
 ## [2026-11-29]
 
 ### Changed
