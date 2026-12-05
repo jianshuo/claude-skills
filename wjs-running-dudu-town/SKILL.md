@@ -32,6 +32,8 @@ description: Use when working on 嘟嘟镇 — 小熊嘟嘟的家庭设施：嘟
 | 其他 secret | `VD_PUSH_TOKEN`（订单推送）、`VOLC_TTS_*`（语音）、`VOLC_ARK_API_KEY`（豆包） |
 | 嘟嘟bus / 插座 | `~/code/lab/mi-vacuum-route/`（bus.py、plug_button.py），**运行在 pro**（http://192.168.0.210:8770） |
 | 刷脸机 app | `~/code/lab/dudu-reader/`（Ad Hoc 安装页 dudu.jianshuo.dev/app/） |
+| 小杰品牌替换表 | `src/worker.js` 顶部的 `BRAND_XIAOJIE` |
+| pro 上的 launchd | 在跑：`com.jianshuo.dudu-bus`、`com.jianshuo.dudu-plug-button`；**必须保持 disabled**：`com.jianshuo.dudu-shop`、`com.jianshuo.home-music`（9:30 早报 `com.jianshuo.dudu-morning` 已删） |
 | 更多历史 | `~/code/jianshuo-memory/08-infrastructure/dudu-cafe.md` |
 
 ## 常用操作
@@ -43,8 +45,14 @@ npx wrangler d1 execute dudu-cafe --remote --config wrangler.toml --command "CRE
 K="x-admin-key: <密码>"
 curl -s -H "$K" https://xiaojie.jianshuo.dev/api/shop/reports            # 看早报（只显示当天）
 curl -s -X POST -H "$K" https://xiaojie.jianshuo.dev/api/shop/reports/generate   # 重新生成今天的早报
-curl -s -H "$K" https://dudu.jianshuo.dev/api/shop/menu                  # 后台菜单（含下架）
+curl -s -H "$K" https://dudu.jianshuo.dev/api/shop/menu                  # 后台菜单（含下架），先查商品 id
+curl -s -X POST -H "$K" -H "content-type: application/json" https://xiaojie.jianshuo.dev/api/shop/menu/items -d '{"id":"<id>","price":40}'   # 改价：只传要改的字段
+npx wrangler tail dudu-cafe --format pretty                              # 看线上日志（[order-push] 等）
+npx wrangler d1 execute dudu-cafe --remote --config wrangler.toml --command "SELECT id,shop,day,status,total FROM orders ORDER BY created_at DESC LIMIT 10"
+ssh pro 'launchctl list | grep dudu; launchctl print-disabled gui/$(id -u) | grep -E "dudu|music"'   # 确认 pro 上该跑的在跑、该停的停着
 ```
+
+商品字段：`name`（≤30 字）、`price`（**整数元**，0–9999）、`cat`（必须是该店 `CATEGORIES` 里的 id，见 menu*.js）、`en`、`desc`（≤120 字）、`hidden`（下架）、`image`（dataURL）。不带 `id` 就是新增，id 自动生成为 `p` 加 8 位。
 
 ## 功能怎么工作
 
