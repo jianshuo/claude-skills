@@ -113,6 +113,7 @@ cp -r wjs-transcribing-audio ./.claude/skills/
 | [`wjs-polishing-x-engagement`](./wjs-polishing-x-engagement/) | 把平淡中文 tweet 改写成"真事实 + 钩子"的高互动版本，每次给 2–3 个不同钩子的候选 | 一条中文推文 → 2–3 个改写版本 + 事实来源 |
 | [`wjs-cleaning-spam`](./wjs-cleaning-spam/) | 清理 X 推文下的同城引流 spam 回复：dry-run 预览 → 人工审 borderline → 隐藏 + 静音 | spam 回复列表 → 隐藏条数 + 静音账号数（7 天窗口内） |
 | [`wjs-auditing-project`](./wjs-auditing-project/) | 项目状态体检 | 一句"看看哪里出问题了" → grouped checklist |
+| [`wjs-auditing-paper-trades`](./wjs-auditing-paper-trades/) | 纸面实盘巡检：找出回测看不见的亏损，把回测利润拆成「做得了的」和「做不了的」 | `巡检纸面实盘` / `回测能不能信` / `给策略打补丁` / `/wjs-auditing-paper-trades` |
 | [`wjs-eating-and-growing`](./wjs-eating-and-growing/) | 5 步反思框架：把"吃堑"变成 L3 权重的真实改变 | 吃亏的经历 → 堑 + 自动输出 + 旧参数 + 新参数 + 替代动作 |
 | [`wjs-trading-diary`](./wjs-trading-diary/) | 投资交易日记：下单前念教训、下单后记账、吃亏变规则——三本只追加不改历史的账本 | `记一笔投资` / `交易日记` / `下单前` / `/wjs-trading-diary` |
 | [`wjs-researching-company`](./wjs-researching-company/) | 把一家上市公司研究清楚并做成 VoiceDrop 书：Unusual Whales + ZeroHedge + 基本面 → 多空辩论 → 裁决预测 → 6 章科普书直接上架 | `研究一下 INTC` / `多空辩论` / `做一本公司研究书` / `/wjs-researching-company <ticker>` |
@@ -459,6 +460,15 @@ VoiceDrop 新文章的自动后处理——由 launchd `com.jianshuo.voicedrop-p
 - **硬性两阶段**：先 read-only 巡检 → 给我一份分组 checklist；我确认之后才动手修。
 - 覆盖：未合并分支、停滞的 PR、失败的 GitHub Actions、过期的 build、TODOS.md / ROADMAP 漂移、未发布的 commit、日志里的 error。
 - 知道我的 Cathier iOS app 工作流（Xcode + fastlane + @claude PR auto-merge）。
+
+### [`wjs-auditing-paper-trades`](./wjs-auditing-paper-trades/)
+
+回测结果好看、准备报告或上模拟盘时；或者模拟盘里有一笔"亏损远大于价格波动"时，跑这个 skill。
+
+- **核心一句话**：回测的平均收益不是一个数，是"做得了的"和"做不了的"两群交易的混合，先分开再谈能赚多少。
+- 五步：① 把一笔亏损拆成"价格带来的"和"成交带来的" → ② 对全部标的测真实盘口，按"盘口够 / 太薄"给回测利润分组 → ③ 先怀疑尺子（接口只给前几档、死价格、同标的多合约）→ ④ 打补丁的规矩（只修成交、测量、去重，不调信号参数；被挡的信号照记不计入）→ ⑤ 固定格式记日志。
+- 每条补丁上线前，拿回测的全部信号过一遍，看它会挡掉什么。
+- 实例：一个冷门合约中间价跌 1.2%，按真实盘口做 2 万美元亏 15.8%；回测里 6% 的信号贡献了 26% 的利润，恰好都做不了。
 
 ### [`wjs-eating-and-growing`](./wjs-eating-and-growing/)（吃一堑长一智）
 
