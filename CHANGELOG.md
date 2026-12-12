@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-12]
+
+### Added
+
+- **`wjs-auditing-paper-trades`** — new skill: paper-trade auditor that surfaces losses a backtest cannot see. Splits backtest profit into "executable" vs "unexecutable" trades by testing real order-book depth for each instrument, diagnoses cases where a paper-trade loss far exceeds the price move, and enforces a patching discipline (fix execution and measurement only — never adjust signal parameters). Ships with a fixed 5-step inspection flow and a mandatory log format. Trigger phrases: `巡检纸面实盘` / `回测能不能信` / `给策略打补丁` / `为什么这笔亏这么多` / `/wjs-auditing-paper-trades`.
+
 ## [2026-12-05]
 
 ### Removed
