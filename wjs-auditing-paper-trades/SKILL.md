@@ -1,6 +1,6 @@
 ---
 name: wjs-auditing-paper-trades
-description: Use when a trading-strategy backtest looks profitable and is about to be reported or deployed, when setting up or reviewing paper trading (纸面实盘/模拟盘) against a live order book, or when one paper trade loses far more than its price move explains. Also when backtest profit concentrates in small or illiquid instruments, or the user asks to inspect positions on a schedule and patch the strategy. Triggers — "看一下持仓有没有类似问题", "回测能不能信", "给策略打补丁", "巡检纸面实盘", "为什么这笔亏这么多", "/wjs-auditing-paper-trades".
+description: Use when a trading-strategy backtest looks profitable and is about to be reported or deployed, when setting up or reviewing paper trading (纸面实盘/模拟盘) against a live order book, or when one paper trade loses far more than its price move explains. Also when backtest profit concentrates in small or illiquid instruments, when a backtest fills at last-trade or mid prices, when its edge shrinks as fill delay grows, before pre-registering a holdout test, or when the user asks to inspect positions on a schedule and patch the strategy. Triggers — "看一下持仓有没有类似问题", "回测能不能信", "给策略打补丁", "巡检纸面实盘", "为什么这笔亏这么多", "/wjs-auditing-paper-trades".
 ---
 
 # 纸面实盘巡检：找出回测看不见的亏损
@@ -18,6 +18,8 @@ description: Use when a trading-strategy backtest looks profitable and is about 
 - 回测结果好看，准备向用户报告或上纸面实盘
 - 搭纸面实盘的记账程序（进场、出场怎么读价格）
 - 纸面实盘出现一笔"亏损远大于价格波动"的交易
+- 回测用最后成交价、中间价当成交价，或者收益对延迟很敏感（抢报价、跟盘口类）
+- 准备写预先登记、在没看过的数据上做一次性检验
 - 定时巡检持仓
 
 不适用：只做前 10 大主流品种、盘口极深的策略，成本假设本来就成立。
@@ -56,7 +58,43 @@ description: Use when a trading-strategy backtest looks profitable and is about 
 
 盘口之外，这个市场特有的成本也要列一遍，回测里没算的都算漏项：做空的借券费和能不能借到、资金费率、开盘和收盘集合竞价的冲击、最小下单单位。
 
-## 第三步：先怀疑尺子
+## 第三步：查价格和时间是不是真的
+
+进场价、出场价、时间戳，只要有一个只是"看起来像真的"，利润就可能整块是假的。这一步专门找这种假。
+
+### 1. 最后成交价和中间价都不是能成交的价
+
+冷门盘口的最后一笔成交可能是几分钟甚至几小时前的；中间价也可能只是两张离得很远的挂单的平均。拿它们当进场价，回测会"买到"早就不存在的便宜价。
+
+- **判别**：把信号分成两组：决策点之后短时间内（比如 2 小时）真有对手方成交的，和没有的。两组分别算收益。利润只出现在"没人成交"那组，说明它来自旧价格，不是能交易的偏差。
+- **实例**：某预测市场的"YES 偏贵"在校准表上 t 是 −5。拆开后，真有人买 NO 的那些行，YES 反而便宜 0.5 分。另一个"长期热门折价"，用中间价算每 $ +3%，换成真实成交价后只剩 +0.8%，t 0.5。
+- **规矩**：进场价只用信号之后第一笔同方向的真实吃单成交加一档成本，或者按当时的真实盘口逐档吃。拿不到就不算成交。
+
+### 2. 时间戳可能是粗格点：延迟 0 秒、1 秒的结果偷看了未来
+
+有些公开成交接口的时间戳来自链上或批处理时钟（例：约 1.5–2 秒一格），比真正撮合的时刻晚。"信号后 0 秒按下一笔成交价进场"，用到的可能是信号之后才出现的价格。
+
+- **判别**：
+  - 看相邻成交的时间间隔是否集中在某个格点上。
+  - 把进场延迟 δ 分别设成 0、1、2、5 秒各跑一遍。收益随 δ 陡降，说明回测在抢旧报价。
+- **规矩**：以延迟至少一个完整格点之后的结果为准（如 δ ≥ 2）。
+- **实例**：δ0 +33%，δ1 +19%，δ2 +8%，δ5 +2%。纸面实盘的表现落在 δ2 甚至更差。
+
+### 3. 出场也要加同样的延迟
+
+只给进场加延迟、出场在触发那一笔就成交，一样是偷看未来。实例：给出场也加 2 秒延迟后，δ2 从 +8.1% 掉到 +2.0%，最近一周转负。
+
+### 4. 纸面盘的推送盘口，要用第二个数据源核对
+
+WebSocket 推送的增量盘口，偶尔会留下已经被吃掉或撤掉的"幽灵挂单"（例：一档 0.01 的卖单）。快速行情里按它成交，纸面账上就会冒出一笔几十倍的利润。回测按同样的盘口回放，也会有同样的假。
+
+- **规矩**：
+  - 每次纸面成交后几百毫秒内，用 REST 快照核对那一档还在不在。
+  - 验收只算核对上的成交；核对上的和全部成交两种口径都报。
+- **便宜档能不能拿到**：按"你到达后它还挂了 0.1 秒、0.3 秒"两种口径各重算一遍。0.1 秒时成立、0.3 秒就转负的利润，当作拿不到：真下单还要再加上自己的发单延迟。
+- **实例**：一笔纸面 +$132，0.15 秒后 REST 显示卖一已经是 0.57。剔除这一笔，那本账从赚钱变成 0。
+
+## 第四步：先怀疑尺子
 
 第一遍结果出来，先查测量本身有没有毛病，再下结论。
 
@@ -91,7 +129,24 @@ def buy_cost_bps(post, coin, usd):
     return None
 ```
 
-## 第四步：打补丁的规矩
+## 第五步：报告之前，在没看过的数据上只跑一次
+
+开发数据上再漂亮，也只是候选。
+
+**做法**：规则、参数、判定线写成文件并提交（附代码的 sha256），之后才打开留出数据。只跑一次，跑完不改。
+
+**挑出来的显著不算数**：从 N 个版本里挑最好的，本身就会造出显著。比如 88 个格子里取最大值，t ≈ 2.5 光靠运气就能拿到。报告时写明一共试了多少个版本。
+
+**登记之前，先估算留出数据能给多少独立样本：**
+
+- 先查数据覆盖：接口最早能拉到哪一天，哪些时段缺数据。
+- 按独立单位数样本：同一天、同一周结算的，同一事件下的几个盘口，都算一个簇。
+- 用开发数据的效应大小和波动，估算留出数据上的期望 t。
+- 期望 t 够不到判定线，就别登记。换一个数据源（比如另一个平台的同类市场），或者改做前向纸面。
+
+实例：某规则在开发数据上零亏损。但公开成交数据只从某一天开始，留出期只凑出 14 个结算周（要求 ≥ 30），这一次只跑出一个"样本不足"。
+
+## 第六步：打补丁的规矩
 
 | 可以改 | 不可以改 |
 |---|---|
@@ -110,7 +165,7 @@ def buy_cost_bps(post, coin, usd):
 
 改策略规则（不是修测量）要用户点头。
 
-## 第五步：记日志
+## 第七步：记日志
 
 每轮一节，最新的在最上面。固定五块：
 
@@ -133,3 +188,7 @@ def buy_cost_bps(post, coin, usd):
 | 被挡掉的信号直接不记 | 永远不知道闸门挡掉的是好是坏 |
 | 把同一晚同板块的几笔当成几次验证 | 高估了证据的分量 |
 | 用现在的盘口重算历史，不写局限 | 用户以为那是实测 |
+| 用最后成交价或中间价当成交价 | 买到早已不存在的便宜价，利润来自旧价格 |
+| 只跑延迟 0 秒，或只给进场加延迟 | 时间戳格点让回测偷看了未来，出场 0 延迟又多算几个点 |
+| 纸面成交只看推送盘口 | 幽灵挂单造出几十倍的假利润 |
+| 登记前没估算留出数据的独立样本 | 跑完只能判"样本不足"，一次检验白白用掉 |
