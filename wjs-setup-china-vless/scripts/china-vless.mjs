@@ -115,15 +115,24 @@ function reminder(op, name, body = '') {
 
 // ---------- sing-box release ----------
 function latestRelease() {
-  let j;
-  try {
-    j = JSON.parse(execFileSync('gh', ['api', 'repos/SagerNet/sing-box/releases/latest'], { encoding: 'utf8' }));
-  } catch {
-    j = JSON.parse(execFileSync('curl', ['-fsSL', '-m', '30', 'https://api.github.com/repos/SagerNet/sing-box/releases/latest'], { encoding: 'utf8' }));
+  // 本机代理时好时坏、直连 GitHub 也可能慢：直连/代理 × gh/curl 轮流试
+  const noProxy = { ...process.env };
+  for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy']) delete noProxy[k];
+  const api = 'repos/SagerNet/sing-box/releases/latest';
+  const tries = [
+    ['gh', ['api', api], noProxy], ['gh', ['api', api], process.env],
+    ['curl', ['-fsSL', '-m', '90', `https://api.github.com/${api}`], noProxy], ['curl', ['-fsSL', '-m', '90', `https://api.github.com/${api}`], process.env],
+  ];
+  for (const [bin, args, env] of tries) {
+    const r = spawnSync(bin, args, { env, encoding: 'utf8', timeout: 100000, maxBuffer: 1 << 24 });
+    if (r.status !== 0) { log(`  ${bin}${env === noProxy ? '（直连）' : '（代理）'} 取 release 失败`); continue; }
+    try {
+      const j = JSON.parse(r.stdout);
+      const a = j.assets.find((x) => /linux-amd64\.tar\.gz$/.test(x.name));
+      if (a?.digest?.startsWith('sha256:')) return { tag: j.tag_name, file: a.name, sha256: a.digest.slice(7) };
+    } catch {}
   }
-  const a = j.assets.find((x) => /linux-amd64\.tar\.gz$/.test(x.name));
-  if (!a?.digest?.startsWith('sha256:')) die('拿不到 sing-box release 的 sha256 digest');
-  return { tag: j.tag_name, file: a.name, sha256: a.digest.slice(7) };
+  die('拿不到 sing-box release 的 sha256 digest（GitHub API 直连和代理都失败）');
 }
 
 // ---------- 凭据生成 ----------
@@ -205,7 +214,9 @@ async function localTest(st) {
 async function up(name, opts) {
   const region = opts.region || 'ap-shanghai';
   const old = loadState(name);
-  if (old?.instanceId) die(`${name} 已存在（${old.instanceId} ${old.ip || ''}）。先 down 再 up，或换个名字。`);
+  if (old?.done) die(`${name} 已在跑（${old.instanceId} ${old.ip}）。要重建先 down；要二维码用 links。`);
+  if (old?.ip) { log(`${name} 上次没装完，接着 ${old.instanceId} ${old.ip} 继续…`); return provision(old, opts); }
+  if (old) die(`${name} 有半截状态（没开出机器），先 down ${name} 清掉再 up`);
   const st = { name, region, createdAt: new Date().toISOString() };
 
   log('查最便宜的按量机型…');
@@ -267,6 +278,13 @@ async function up(name, opts) {
   forgetHost(st.ip);
   sshConfigSet(name, st.ip);
   if (!opts.noReminder) reminder('add', name, `跟 Claude 说「删 ${name}」或 node ~/.claude/skills/wjs-setup-china-vless/scripts/china-vless.mjs down ${name}`);
+  return provision(st, opts);
+}
+
+// ---------- 装 sing-box（可重入：up 中途失败后再 up 会走到这里） ----------
+async function provision(st, opts) {
+  const { name, region } = st;
+  const c = st.creds;
 
   log(`等 ssh（${st.ip}）…`);
   for (let i = 0; i < 40; i++) {
@@ -280,22 +298,28 @@ async function up(name, opts) {
   const probe = ssh(name, `for h in ${REALITY_TARGETS.join(' ')}; do c=$(curl -so /dev/null -m 8 --tlsv1.3 --http2 -w '%{http_code}' https://$h/); [ "$c" = 200 ] && { echo $h; break; }; done`, { check: false });
   st.sni = (probe.stdout || '').trim() || REALITY_TARGETS[0];
 
-  const rel = latestRelease();
+  const rel = st.release || (st.release = latestRelease());
   st.singBox = rel.tag;
+  saveState(name, st);
   log(`服务器经国内可达的 GitHub 镜像拉 sing-box ${rel.tag}（sha256 校验）…`);
   const install = `set -e; cd /tmp; ok=
+if /usr/local/bin/sing-box version 2>/dev/null | grep -q 'version ${rel.tag.replace(/^v/, '')}$'; then echo 'already installed'; ok=skip; fi
+[ "$ok" = skip ] || {
 for m in ${MIRRORS.map((m) => `'${m}'`).join(' ')}; do
-  if curl -fsL -m 150 -o sb.tgz "\${m}https://github.com/SagerNet/sing-box/releases/download/${rel.tag}/${rel.file}" && [ "$(sha256sum sb.tgz | cut -d' ' -f1)" = "${rel.sha256}" ]; then ok=1; echo "via \${m:-github}"; break; fi
+  if curl -fsL --connect-timeout 15 --speed-limit 20000 --speed-time 60 -m 900 -o sb.tgz "\${m}https://github.com/SagerNet/sing-box/releases/download/${rel.tag}/${rel.file}" && [ "$(sha256sum sb.tgz | cut -d' ' -f1)" = "${rel.sha256}" ]; then ok=1; echo "via \${m:-github}"; break; fi
 done
 [ -n "$ok" ] || { echo 'all mirrors failed'; exit 1; }
-tar xzf sb.tgz; sudo install -m755 sing-box-*-linux-amd64/sing-box /usr/local/bin/sing-box; sudo mkdir -p /etc/sing-box
+tar xzf sb.tgz; sudo install -m755 sing-box-*-linux-amd64/sing-box /usr/local/bin/sing-box; }
+sudo mkdir -p /etc/sing-box
 printf '%s\\n' '[Unit]' 'Description=sing-box' 'After=network-online.target' '[Service]' 'ExecStart=/usr/local/bin/sing-box run -c /etc/sing-box/config.json' 'Restart=always' 'RestartSec=3' 'LimitNOFILE=65535' '[Install]' 'WantedBy=multi-user.target' | sudo tee /etc/systemd/system/sing-box.service >/dev/null`;
-  const ir = ssh(name, install, { timeout: 900000 });
+  const ir = ssh(name, install, { timeout: 3600000 });
   log(`  ${ir.stdout.trim()}`);
   saveState(name, st);
   ssh(name, 'sudo tee /etc/sing-box/config.json >/dev/null && sudo chmod 600 /etc/sing-box/config.json && sudo sing-box check -c /etc/sing-box/config.json && sudo systemctl daemon-reload && sudo systemctl enable --now sing-box && sudo systemctl restart sing-box && sleep 2 && systemctl is-active sing-box',
     { input: JSON.stringify(serverConfig(c, st.sni), null, 1) });
 
+  st.done = true;
+  saveState(name, st);
   const out = writeLinks(st);
   log('本机端到端测试…');
   const test = await localTest(st);

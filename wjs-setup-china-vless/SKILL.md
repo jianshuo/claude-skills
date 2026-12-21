@@ -44,6 +44,8 @@ description: Use when 王建硕 is abroad and wants a temporary mainland-China e
 
 ## Common Mistakes
 
-- `up` 中途失败：状态已落盘，直接 `cv down <name>` 就能清掉已建的密钥、安全组和实例，再重来。
+- **`up` 中途失败 → 再跑一次 `cv up <name>`**：已开出机器的会接着装（不重新开机，已装同版本 sing-box 会跳过下载）；想放弃就 `cv down <name>`，清掉已建的密钥、安全组和实例。
+- 新版 sing-box 刚发布时镜像还没缓存，gh-proxy.com 只有 ~170 KB/s（缓存后 10 MB/s）。脚本按「低于 20 KB/s 持续 60 秒才放弃」判断，单个镜像最长等 15 分钟，慢不等于坏，别急着中断。
+- 脚本会自动去掉 `NODE_USE_ENV_PROXY`（machine-setup/proxy.sh 设的），否则 fetch 走本机 7897 代理，连腾讯云 API 超时。取 GitHub release 时依次试直连和代理。
 - 同名已存在会拒绝 `up`：先 `down`，或换名字。
 - 想要非上海：`--region ap-guangzhou` / `ap-beijing` 等。香港不是大陆出口，解决不了版权区问题。
