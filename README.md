@@ -123,6 +123,7 @@ cp -r wjs-transcribing-audio ./.claude/skills/
 | [`wjs-converting-wp-to-hugo`](./wjs-converting-wp-to-hugo/) | WordPress → Hugo 静态站迁移，老链接不断 | WXR .xml + uploads/ → Hugo + GitHub Pages |
 | [`wjs-publishing-hugo`](./wjs-publishing-hugo/) | Hugo 博客的对话式后台：说一句就发文/改文件/管类目，无需 CMS 或服务器 | `发一篇博客` / `博客后台` / `/wjs-publishing-hugo` |
 | [`wjs-looping-feedback`](./wjs-looping-feedback/) | 给任意网站装「提个建议→Issue→Claude 自动改代码→部署」反馈闭环 | `给网站加个反馈对话框` / `feedback loop` / `/wjs-looping-feedback` |
+| [`wjs-setup-china-vless`](./wjs-setup-china-vless/) | 人在国外要中国大陆出口 IP：腾讯云按小时开一台 CVM，装 sing-box（VLESS-Reality + Shadowsocks-2022），本机实测出口后给小火箭二维码；用完一条命令删干净 | `开个回国VPN` / `删 yh` / `回国节点还在吗` / `/wjs-setup-china-vless` |
 | [`wjs-publishing-testflight`](./wjs-publishing-testflight/) | 配置 fastlane + GitHub Actions，推 main 自动构建上传 TestFlight，每第 10 个 build 自动提审 App Store | iOS 项目 → Fastfile + build.yml + 自动 TestFlight / App Store |
 | [`wjs-publishing-appstore`](./wjs-publishing-appstore/) | iOS TestFlight build → App Store：截图 + 元数据文案 + 提审（fastlane deliver + release lane） | `提交 App Store` / `准备截图和文案` / `/wjs-publishing-appstore` |
 | [`wangjianshuo-perspective`](./wangjianshuo-perspective/) | 切换到王建硕视角写作与思考 | "用王建硕的角度" → 以他的声音回应，直到用户说"退出" |
@@ -469,6 +470,18 @@ VoiceDrop 新文章的自动后处理——由 launchd `com.jianshuo.voicedrop-p
 - 五步：① 把一笔亏损拆成"价格带来的"和"成交带来的" → ② 对全部标的测真实盘口，按"盘口够 / 太薄"给回测利润分组 → ③ 先怀疑尺子（接口只给前几档、死价格、同标的多合约）→ ④ 打补丁的规矩（只修成交、测量、去重，不调信号参数；被挡的信号照记不计入）→ ⑤ 固定格式记日志。
 - 每条补丁上线前，拿回测的全部信号过一遍，看它会挡掉什么。
 - 实例：一个冷门合约中间价跌 1.2%，按真实盘口做 2 万美元亏 15.8%；回测里 6% 的信号贡献了 26% 的利润，恰好都做不了。
+
+### [`wjs-setup-china-vless`](./wjs-setup-china-vless/)（回国 VPN）
+
+人在国外、要用国内 App / 看有版权区限制的视频时跑这个 skill；用完就删，不养常驻机。
+
+- **按量开、用完删**：`up` 在腾讯云（默认上海）挑最便宜的按小时机型（约 ¥0.06/h），`down` 释放实例并删掉安全组、ssh 密钥、本机 ssh 配置。所有资源 ID 落盘在 `~/.config/china-vless/<name>/`，删除只靠这份状态。
+- **两条线**：VLESS-Reality（主力）+ Shadowsocks-2022（备用），都用随机高位端口（国内机房会拦 80/443 上未备案的 SNI）。
+- **二进制不从境外传**：境外到国内的 ssh 大文件传输约 10 KB/s 还会被断，所以让服务器自己从国内可达的 GitHub 镜像下载，再用 GitHub API 给的官方 sha256 校验。
+- **交付前实测**：本机分别经两条线访问 myip，确认出口是中国 IP，才把二维码交出去。开机时顺手在提醒事项加一条删机提醒，`down` 时自动勾掉。
+- 实测（2026-12-21 上海电信）：两条线都约 10 Mbps，够看 1080p。
+
+> 触发词：`开个回国VPN` / `国内开个vless` / `删 yh` / `关掉回国VPN` / `/wjs-setup-china-vless`
 
 ### [`wjs-eating-and-growing`](./wjs-eating-and-growing/)（吃一堑长一智）
 

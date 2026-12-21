@@ -31,7 +31,7 @@ description: Use when 王建硕 is abroad and wants a temporary mainland-China e
 
 ## 前置
 
-- 腾讯云密钥：`~/code/.env` 的 `COS_secret_id` / `COS_secret_key`（主账号根密钥，100003521234），或 `TENCENTCLOUD_SECRET_ID/KEY`。按量计费需要账户有余额。
+- 腾讯云密钥：`~/code/.env` 的 `COS_secret_id` / `COS_secret_key`，或 `TENCENTCLOUD_SECRET_ID/KEY`。按量计费需要账户有余额。
 - 本机：`~/.ssh/id_ed25519(.pub)`、`gh`（取 release sha256）、可选 `sing-box`（端到端测试）和 `qrencode`（二维码）。
 
 ## 做了哪些选择（别改回去）
