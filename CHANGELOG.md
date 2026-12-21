@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-21]
+
+### Added
+
+- **`wjs-setup-china-vless`** — new skill: a temporary mainland-China exit ("回国 VPN") for when you are abroad. Spins up an hourly-billed Tencent Cloud CVM (default 上海, roughly ¥0.06/h), installs sing-box with VLESS-Reality + Shadowsocks-2022, checks the China exit IP end to end, and hands back Shadowrocket QR codes/links. One command tears down the instance, security group and SSH keys. Ships with `scripts/china-vless.mjs`. Trigger phrases: `开个回国VPN` / `删 yh` / `回国节点还在吗` / `/wjs-setup-china-vless`.
+
+### Changed
+
+- **`wjs-auditing-paper-trades`** — expanded from 5 to 7 steps: a new price/time realism step (last-trade and mid prices are not executable prices, coarse timestamp lattices can look ahead, exits need the same delay, push-book data should be cross-checked via REST) and a new one-shot holdout step with a sample-size estimate before pre-registering. README entry updated to match.
+
 ## [2026-12-12]
 
 ### Added
