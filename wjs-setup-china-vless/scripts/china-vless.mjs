@@ -14,6 +14,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync, spawn, execFileSync } from 'node:child_process';
 
+// 腾讯云 API 必须直连：NODE_USE_ENV_PROXY=1（machine-setup/proxy.sh 会设）让 fetch 走本机代理，连 tencentcloudapi 超时。
+// 去掉它重跑自己；gh/curl 等子进程仍继承 HTTPS_PROXY。
+if (process.env.NODE_USE_ENV_PROXY) {
+  const env = { ...process.env };
+  delete env.NODE_USE_ENV_PROXY;
+  process.exit(spawnSync(process.execPath, process.argv.slice(1), { env, stdio: 'inherit' }).status ?? 1);
+}
+
 const HOME = os.homedir();
 const STATE_ROOT = path.join(HOME, '.config/china-vless');
 const SSH_CONFIG = path.join(HOME, '.ssh/config');
