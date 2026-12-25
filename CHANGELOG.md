@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-25]
+
+### Changed
+
+- **`wjs-auditing-paper-trades`** — the price/time realism step now also covers look-ahead in sample selection: universe filters such as "not listed on another exchange within 30 days" or "never delisted" are unknowable at order time and can silently drop the unfavourable samples. Includes a worked example (a short-new-coins rule that passed once at t 3.4 falls to t 2.0 once the 73 excluded coins are added back) and a new row in the common-mistakes table. README entry updated.
+
 ## [2026-12-21]
 
 ### Added
