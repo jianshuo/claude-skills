@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-28]
+
+### Added
+
+- **`wjs-setup-china-vless`** — new gateway mode for apps that refuse to run when they detect a VPN on the phone. `scripts/gateway.sh` turns your Mac into a gateway on the same Wi-Fi: the iPhone only needs a manual IP and router address to exit via mainland China, and if the tunnel drops the phone goes offline instead of leaking your real address. The Mac's own traffic is unaffected. New trigger phrase: `把电脑当router`. README entry updated.
+
 ## [2026-12-25]
 
 ### Changed
