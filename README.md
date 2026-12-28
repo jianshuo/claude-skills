@@ -123,7 +123,7 @@ cp -r wjs-transcribing-audio ./.claude/skills/
 | [`wjs-converting-wp-to-hugo`](./wjs-converting-wp-to-hugo/) | WordPress → Hugo 静态站迁移，老链接不断 | WXR .xml + uploads/ → Hugo + GitHub Pages |
 | [`wjs-publishing-hugo`](./wjs-publishing-hugo/) | Hugo 博客的对话式后台：说一句就发文/改文件/管类目，无需 CMS 或服务器 | `发一篇博客` / `博客后台` / `/wjs-publishing-hugo` |
 | [`wjs-looping-feedback`](./wjs-looping-feedback/) | 给任意网站装「提个建议→Issue→Claude 自动改代码→部署」反馈闭环 | `给网站加个反馈对话框` / `feedback loop` / `/wjs-looping-feedback` |
-| [`wjs-setup-china-vless`](./wjs-setup-china-vless/) | 人在国外要中国大陆出口 IP：腾讯云按小时开一台 CVM，装 sing-box（VLESS-Reality + Shadowsocks-2022），本机实测出口后给小火箭二维码；用完一条命令删干净 | `开个回国VPN` / `删 yh` / `回国节点还在吗` / `/wjs-setup-china-vless` |
+| [`wjs-setup-china-vless`](./wjs-setup-china-vless/) | 人在国外要中国大陆出口 IP：腾讯云按小时开一台 CVM，装 sing-box（VLESS-Reality + Shadowsocks-2022），本机实测出口后给小火箭二维码；也能把 Mac 当网关，让 iPhone 不开 VPN 就走国内出口；用完一条命令删干净 | `开个回国VPN` / `把电脑当router` / `删 yh` / `回国节点还在吗` / `/wjs-setup-china-vless` |
 | [`wjs-publishing-testflight`](./wjs-publishing-testflight/) | 配置 fastlane + GitHub Actions，推 main 自动构建上传 TestFlight，每第 10 个 build 自动提审 App Store | iOS 项目 → Fastfile + build.yml + 自动 TestFlight / App Store |
 | [`wjs-publishing-appstore`](./wjs-publishing-appstore/) | iOS TestFlight build → App Store：截图 + 元数据文案 + 提审（fastlane deliver + release lane） | `提交 App Store` / `准备截图和文案` / `/wjs-publishing-appstore` |
 | [`wangjianshuo-perspective`](./wangjianshuo-perspective/) | 切换到王建硕视角写作与思考 | "用王建硕的角度" → 以他的声音回应，直到用户说"退出" |
@@ -479,6 +479,7 @@ VoiceDrop 新文章的自动后处理——由 launchd `com.jianshuo.voicedrop-p
 - **两条线**：VLESS-Reality（主力）+ Shadowsocks-2022（备用），都用随机高位端口（国内机房会拦 80/443 上未备案的 SNI）。
 - **二进制不从境外传**：境外到国内的 ssh 大文件传输约 10 KB/s 还会被断，所以让服务器自己从国内可达的 GitHub 镜像下载，再用 GitHub API 给的官方 sha256 校验。
 - **交付前实测**：本机分别经两条线访问 myip，确认出口是中国 IP，才把二维码交出去。开机时顺手在提醒事项加一条删机提醒，`down` 时自动勾掉。
+- **网关方案（手机不开 VPN）**：App 能检测到手机 VPN 时，用 `scripts/gateway.sh` 把 Mac 变成同一 Wi-Fi 下的网关，iPhone 只改手动 IP 和路由器地址就从国内出去；隧道一断手机就断网，不漏真实地址。Mac 自己的上网不受影响。
 - 实测（2026-12-21 上海电信）：两条线都约 10 Mbps，够看 1080p。
 
 > 触发词：`开个回国VPN` / `国内开个vless` / `删 yh` / `关掉回国VPN` / `/wjs-setup-china-vless`
