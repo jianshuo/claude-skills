@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-29]
+
+### Changed
+
+- **`wjs-voicedrop-creating-motion-book`** — cloud book-making is back on the Tokyo VPS itself: `cloud/run_book.sh` now takes a lock (one book at a time, others queue), resets a resource-limited `mb` worker account, runs Claude unattended, publishes to the bookshelf and cleans up. Set up with the new `cloud/setup_worker.sh`. No more throwaway Vultr machines, and the old reaper and cloud-init scripts are removed again. Online order limit is now 1 concurrent book. README entry updated.
+- **`wjs-voicedrop-creating-motion-book`** — art-style usage log updated (`kirby`, `shadowpuppet`) after two more books.
+
 ## [2026-12-28]
 
 ### Added
