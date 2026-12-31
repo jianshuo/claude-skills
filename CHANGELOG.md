@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2026-12-31]
+
+### Changed
+
+- **`wjs-voicedrop-creating-motion-book`** — art-style usage log updated (`roman`) after another book.
+
 ## [2026-12-29]
 
 ### Changed
